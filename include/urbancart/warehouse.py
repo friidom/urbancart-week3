@@ -65,8 +65,9 @@ def load_sales(conn, business_date: dt.date, batches: dict) -> None:
     """T5. Write sales_lines, rejects and load_audit for this business day. Safe to re-run;
     one transaction."""
     try:
-        # delete old
+        # connect to db
         with conn.cursor() as cur:
+            # delete old
             cur.execute(
                 "DELETE FROM urbancart.sales_lines WHERE business_date = %s",
                 (business_date,),
@@ -141,7 +142,38 @@ def load_sales(conn, business_date: dt.date, batches: dict) -> None:
 
 def build_daily_summary(conn, business_date: dt.date) -> None:
     """T6. (Re)build daily_store_sales for this business day."""
-    raise NotImplementedError
+    try:
+        # connect to db
+        with conn.cursor() as cur:
+            # delete old
+            cur.execute(
+                "DELETE FROM urbancart.daily_store_sales WHERE business_date = %s",
+                (business_date,),
+            )
+            # store new
+            cur.execute(
+                """INSERT INTO urbancart.daily_store_sales
+                   (business_date, store_id, receipts, items,
+                    gross_amount, refunds_amount, net_amount)
+                   SELECT a.business_date,
+                        a.store_id,
+                        count(DISTINCT l.receipt_id) FILTER (WHERE l.qty > 0) AS receipts,
+                        coalesce(sum(l.qty) FILTER (WHERE l.qty > 0), 0)      AS items,
+                        coalesce(sum(l.amount) FILTER (WHERE l.qty > 0), 0)	  AS gross_amount,
+                        coalesce(-sum(l.amount) FILTER (WHERE l.qty < 0), 0)  AS refunds_amount,
+                        coalesce(sum(l.amount), 0)                            AS net_amount
+                   FROM urbancart.load_audit a
+                   LEFT JOIN urbancart.sales_lines l
+                        ON  l.business_date = a.business_date
+                        AND l.store_id = a.store_id
+                   WHERE a.business_date = %s
+                   GROUP BY a.business_date, a.store_id""",
+                (business_date,),
+            ),
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
 
 
 def check_quality(conn, business_date: dt.date, max_reject_rate: float) -> list[str]:
