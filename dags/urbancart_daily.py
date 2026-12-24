@@ -17,5 +17,32 @@ Your pipeline code is the `urbancart` package in include/ (it's on PYTHONPATH):
     from urbancart import files, transform, warehouse, report
 """
 from __future__ import annotations
+import datetime as dt
 
-# TODO: T8-T10. Remember: no work at the top level of this file, only the DAG definition.
+import pendulum
+from airflow.providers.postgres.hooks.postgres import PostgresHook
+from airflow.sdk import DAG, task
+
+with DAG(
+    dag_id = "urbancart_daily",
+    schedule = "0 6 * * *",
+    start_date = pendulum.datetime(2026, 12, 2, tz="Asia/Tashkent"),
+    end_date = pendulum.datetime(2026, 12, 15, 6, tz="Asia/Tashkent"),
+    catchup = True,
+    max_active_runs = 1,
+    default_args={
+        "owner": "data-team",
+        "retries": 2,
+        "retry_delay": dt.timedelta(minutes=5),
+    },
+    tags=["urbancart"],
+) as dag:
+
+    @task 
+    def create_tables():
+        from urbancart import warehouse
+
+        conn = PostgresHook(postgres_conn_id="urbancart_dw").get_conn()
+        warehouse.create_tables(conn)
+    create_tables()
+    
