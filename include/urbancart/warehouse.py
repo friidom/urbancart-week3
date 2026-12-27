@@ -187,6 +187,7 @@ def check_quality(conn, business_date: dt.date, max_reject_rate: float) -> list[
             (business_date,),
         )
         stores = cur.fetchall()
+    conn.commit()  # end the read transaction
 
     if len(stores) == 0:
         return ["NO_DATA"]

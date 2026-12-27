@@ -38,6 +38,7 @@ def build_report(conn, business_date: dt.date, expected: list[str], files: dict)
             (business_date,),
         )
         net_amount = cur.fetchone()[0]
+    conn.commit()  # end the read transaction
 
     missing = []
     for store in expected:

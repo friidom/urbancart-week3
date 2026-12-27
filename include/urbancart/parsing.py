@@ -11,6 +11,11 @@ TZ = ZoneInfo("Asia/Tashkent")
 def parse_sold_at(text: str) -> dt.datetime:
     """'2026-12-05 14:40:47', '05.12.2026 14:40:47' (Tashkent), '2026-12-05T09:40:47Z',
     '2026-12-05T14:40:47+05:00'  ->  timezone-aware datetime in Asia/Tashkent."""
+    # strptime also accepts '2026-12-5 9:05:00', so check the exact format first
+    local = r"(\d{4}-\d\d-\d\d|\d\d\.\d\d\.\d{4}) \d\d:\d\d:\d\d"
+    with_zone = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:?\d\d)"
+    if re.fullmatch(f"{local}|{with_zone}", text) is None:
+        raise ValueError(f"bad timestamp: {text}")
     for fmt in ("%Y-%m-%d %H:%M:%S", "%d.%m.%Y %H:%M:%S"):
         try:
             return dt.datetime.strptime(text, fmt).replace(tzinfo=TZ)

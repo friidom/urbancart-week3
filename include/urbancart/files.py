@@ -15,7 +15,7 @@ def list_sales_files(landing_dir, business_date: dt.date) -> dict[str, Path]:
     if not folder.exists():
         return result
     for item in folder.iterdir():
-        match = re.fullmatch(r"(S\d+)(_v(\d+))?\.csv", item.name , re.IGNORECASE) 
+        match = re.fullmatch(r"([A-Z]+\d+)(_v(\d+))?\.csv", item.name, re.IGNORECASE)
         if match is None:
             continue
         if item.stat().st_size == 0:

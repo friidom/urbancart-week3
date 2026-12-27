@@ -107,6 +107,7 @@ with DAG(
         conn = PostgresHook(postgres_conn_id="urbancart_dw").get_conn()
 
         problems = warehouse.check_quality(conn, day, max_rate)
+        conn.close()
         if problems:
             raise AirflowFailException(", ".join(problems))
 
